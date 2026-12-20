@@ -38,61 +38,65 @@ export function ItemsTable({
     { id: 'all', label: 'Все', count: allItems.length },
     { id: 'matched', label: 'Подобраны', count: matchedCount },
     { id: 'pending', label: 'Ждут подбора', count: unpricedCount },
-    { id: 'eta_fast', label: '2–3 раб. дня', count: fastCount },
-    { id: 'eta_standard', label: '5–7 раб. дней', count: standardCount },
+    { id: 'eta_fast', label: '2–3 р.д.', count: fastCount },
+    { id: 'eta_standard', label: '5–7 р.д.', count: standardCount },
   ];
 
-  const formatShortEta = (eta: string | null, status: RawOrderItem['status']) => {
+  const shortEta = (eta: string | null, status: RawOrderItem['status']) => {
     if (status === 'pending' || !eta) return 'уточняется';
-    return eta.replace(' рабочих дня после оплаты', ' р.д.').replace(' рабочих дней после оплаты', ' р.д.');
+    return eta
+      .replace(' рабочих дня после оплаты', ' раб. дня')
+      .replace(' рабочих дней после оплаты', ' раб. дней');
   };
 
   return (
-    <section className="spec-section" aria-label="Товарные позиции заявки">
-      <div className="spec-top">
-        <h2 className="spec-h2">Спецификация</h2>
-        <span className="spec-hint">
-          Показано {filteredItems.length} из {allItems.length} · сверху позиция вашей заявки, ниже
-          предложение поставщика
-        </span>
-      </div>
-
-      <div className="spec-toolbar">
-        <div className="tab-strip" role="tablist" aria-label="Фильтр товарных позиций">
-          {filters.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              role="tab"
-              aria-selected={activeFilter === f.id}
-              className={`tab-btn ${activeFilter === f.id ? 'is-active' : ''}`}
-              onClick={() => onFilterChange(f.id)}
-            >
-              <span>{f.label}</span>
-              <span className="tab-cnt">{f.count}</span>
-            </button>
-          ))}
+    <section className="panel spec-panel" aria-label="Товарные позиции заявки">
+      <div className="spec-head">
+        <div className="spec-title-bar">
+          <h2>Спецификация</h2>
+          <span className="spec-count-note">
+            Показано {filteredItems.length} из {allItems.length} · ваш запрос и подобранный товар
+            поставщика
+          </span>
         </div>
 
-        <div className="search-wrap">
-          <Search size={14} className="search-ico" aria-hidden="true" />
-          <input
-            type="search"
-            className="search-field"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Поиск по названию или артикулу"
-            aria-label="Поиск по позициям заявки"
-          />
+        <div className="spec-controls">
+          <div className="seg-filters" role="tablist" aria-label="Фильтр товарных позиций">
+            {filters.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                role="tab"
+                aria-selected={activeFilter === f.id}
+                className={`seg-btn ${activeFilter === f.id ? 'is-active' : ''}`}
+                onClick={() => onFilterChange(f.id)}
+              >
+                <span>{f.label}</span>
+                <span className="seg-cnt">{f.count}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="search-box">
+            <Search size={14} aria-hidden="true" />
+            <input
+              type="search"
+              className="search-input"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Поиск по названию или артикулу"
+              aria-label="Поиск по позициям заявки"
+            />
+          </div>
         </div>
       </div>
 
       {filteredItems.length === 0 ? (
-        <div className="empty-box">
+        <div className="empty-state">
           <div>По выбранному фильтру позиций не найдено.</div>
           <button
             type="button"
-            className="btn-outline"
+            className="btn btn-ghost btn-sm"
             onClick={() => {
               onFilterChange('all');
               onSearchChange('');
@@ -103,66 +107,62 @@ export function ItemsTable({
         </div>
       ) : (
         <>
-          <div className="table-wrap">
-            <table className="items-table">
+          <div className="spec-table-wrap">
+            <table className="spec-table">
               <thead>
                 <tr>
                   <th>№</th>
-                  <th>Позиция заявки / предложение поставщика</th>
+                  <th>Ваш запрос / предложение поставщика</th>
                   <th className="num">Кол-во</th>
                   <th className="num">Цена</th>
                   <th className="num">Сумма</th>
-                  <th>Отгрузка после оплаты</th>
+                  <th>Отгрузка</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredItems.map((item) => {
                   const rowCls =
                     item.status === 'pending'
-                      ? 'row-pending'
+                      ? 'is-pending'
                       : item.status === 'approval_needed'
-                        ? 'row-approval'
+                        ? 'is-approval'
                         : '';
                   return (
                     <tr key={item.id} className={rowCls}>
-                      <td className="col-idx">{item.id}</td>
+                      <td className="idx-num">{item.id}</td>
                       <td>
-                        <div className="pair-cell">
-                          <div className="pair-client">{item.clientName}</div>
+                        <div className="item-stack">
+                          <div className="item-req">{item.clientName}</div>
 
                           {item.status === 'pending' ? (
-                            <div className="pair-pending-text">
-                              <span className="status-dot is-amber" aria-hidden="true" />
-                              <span>
-                                Идёт подбор у поставщиков — не бесплатная позиция, в предварительный
-                                итог не входит
-                              </span>
+                            <div className="pending-inline">
+                              <span className="dot" aria-hidden="true" />
+                              <span>Идёт подбор у поставщиков — пока не входит в итог</span>
                             </div>
                           ) : (
-                            <div className="pair-supplier">
-                              <span className="pair-supplier-prefix">
-                                {item.status === 'approval_needed'
-                                  ? 'Предложен аналог: '
-                                  : 'Поставщик: '}
+                            <div className="item-sup">
+                              <span className="item-sup-tag">
+                                {item.status === 'approval_needed' ? 'Аналог: ' : 'Поставщик: '}
                               </span>
                               <span>{item.supplierName}</span>
                               {item.supplierSku && (
-                                <span className="pair-sku">{item.supplierSku}</span>
+                                <span className="sku-tag">{item.supplierSku}</span>
                               )}
                             </div>
                           )}
 
                           {item.status === 'approval_needed' && (
-                            <div className="pair-approval-row">
+                            <div className="approval-inline">
                               <button
                                 type="button"
-                                className="btn-solid"
-                                style={{ padding: '6px 12px', fontSize: '12.5px' }}
+                                className="btn btn-yellow btn-sm"
                                 onClick={onApproveReplacement}
                               >
                                 Согласовать аналог (+5 680 ₽)
                               </button>
-                              <span className="pair-approval-note">{item.replacementNote}</span>
+                              <span style={{ fontSize: '12px', color: 'var(--ink-2)' }}>
+                                {item.replacementNote}
+                              </span>
                             </div>
                           )}
                         </div>
@@ -172,14 +172,14 @@ export function ItemsTable({
                       </td>
                       <td className="num">
                         {item.unitPriceKopecks === null ? (
-                          <span className="price-unpriced">на расчёте</span>
+                          <span className="unpriced-tag">На расчёте</span>
                         ) : (
                           formatRubFromKopecks(item.unitPriceKopecks)
                         )}
                       </td>
                       <td className="num">
                         {item.lineTotalKopecks === null ? (
-                          <span className="price-unpriced">на расчёте</span>
+                          <span className="unpriced-tag">На расчёте</span>
                         ) : item.status === 'approval_needed' ? (
                           <span>+{formatRubFromKopecks(item.lineTotalKopecks)}</span>
                         ) : (
@@ -187,11 +187,8 @@ export function ItemsTable({
                         )}
                       </td>
                       <td>
-                        <span
-                          className={`eta-text ${item.status === 'pending' ? 'is-pending' : ''}`}
-                          title={item.shippingEta ?? 'Срок отгрузки уточняется'}
-                        >
-                          {formatShortEta(item.shippingEta, item.status)}
+                        <span className={`eta-val ${item.status === 'pending' ? 'is-amber' : ''}`}>
+                          {shortEta(item.shippingEta, item.status)}
                         </span>
                       </td>
                     </tr>
@@ -201,51 +198,46 @@ export function ItemsTable({
             </table>
           </div>
 
-          <div className="mobile-list" aria-label="Список товарных позиций">
+          <div className="mobile-spec" aria-label="Карточки позиций">
             {filteredItems.map((item) => {
-              const rowCls = [
-                'mobile-row',
-                item.status === 'pending' ? 'row-pending' : '',
-                item.status === 'approval_needed' ? 'row-approval' : '',
+              const cls = [
+                'm-card',
+                item.status === 'pending' ? 'is-pending' : '',
+                item.status === 'approval_needed' ? 'is-approval' : '',
               ]
                 .filter(Boolean)
                 .join(' ');
               return (
-                <article key={item.id} className={rowCls}>
-                  <div className="mobile-row-head">
-                    <span className="mobile-num">Позиция № {item.id}</span>
-                    <span
-                      className={`eta-text ${item.status === 'pending' ? 'is-pending' : ''}`}
-                    >
-                      {item.status === 'pending'
-                        ? 'Срок уточняется'
-                        : `Отгрузка: ${formatShortEta(item.shippingEta, item.status)}`}
+                <article key={item.id} className={cls}>
+                  <div className="m-card-head">
+                    <span className="mono">Позиция № {item.id}</span>
+                    <span className={`eta-val ${item.status === 'pending' ? 'is-amber' : ''}`}>
+                      {shortEta(item.shippingEta, item.status)}
                     </span>
                   </div>
 
-                  <div className="pair-client">{item.clientName}</div>
+                  <div className="item-req">{item.clientName}</div>
 
                   {item.status === 'pending' ? (
-                    <div className="pair-pending-text">
-                      <span className="status-dot is-amber" aria-hidden="true" />
-                      <span>Идёт подбор у поставщиков — пока не входит в итог</span>
+                    <div className="pending-inline">
+                      <span className="dot" aria-hidden="true" />
+                      <span>Идёт подбор — не входит в итог</span>
                     </div>
                   ) : (
-                    <div className="pair-supplier">
-                      <span className="pair-supplier-prefix">
+                    <div className="item-sup">
+                      <span className="item-sup-tag">
                         {item.status === 'approval_needed' ? 'Аналог: ' : 'Поставщик: '}
                       </span>
                       <span>{item.supplierName}</span>
-                      {item.supplierSku && <span className="pair-sku">{item.supplierSku}</span>}
+                      {item.supplierSku && <span className="sku-tag">{item.supplierSku}</span>}
                     </div>
                   )}
 
                   {item.status === 'approval_needed' && (
-                    <div className="pair-approval-row">
+                    <div className="approval-inline">
                       <button
                         type="button"
-                        className="btn-solid"
-                        style={{ padding: '7px 12px', fontSize: '13px' }}
+                        className="btn btn-yellow btn-sm"
                         onClick={onApproveReplacement}
                       >
                         Согласовать аналог (+5 680 ₽)
@@ -253,28 +245,28 @@ export function ItemsTable({
                     </div>
                   )}
 
-                  <div className="mobile-nums">
+                  <div className="m-nums">
                     <div>
-                      <span className="mobile-metric-k">Кол-во</span>
-                      <span className="mobile-metric-v">
+                      <span className="m-num-k">Кол-во</span>
+                      <span className="m-num-v">
                         {item.quantity} {item.unit}
                       </span>
                     </div>
                     <div>
-                      <span className="mobile-metric-k">Цена</span>
-                      <span className="mobile-metric-v">
+                      <span className="m-num-k">Цена</span>
+                      <span className="m-num-v">
                         {item.unitPriceKopecks === null ? (
-                          <span className="price-unpriced">на расчёте</span>
+                          <span className="unpriced-tag">На расчёте</span>
                         ) : (
                           formatRubFromKopecks(item.unitPriceKopecks)
                         )}
                       </span>
                     </div>
                     <div>
-                      <span className="mobile-metric-k">Сумма</span>
-                      <span className="mobile-metric-v">
+                      <span className="m-num-k">Сумма</span>
+                      <span className="m-num-v">
                         {item.lineTotalKopecks === null ? (
-                          <span className="price-unpriced">на расчёте</span>
+                          <span className="unpriced-tag">На расчёте</span>
                         ) : item.status === 'approval_needed' ? (
                           `+${formatRubFromKopecks(item.lineTotalKopecks)}`
                         ) : (
@@ -290,13 +282,13 @@ export function ItemsTable({
         </>
       )}
 
-      <div className="table-summary-bar">
-        <div className="table-summary-note">{totalNote}</div>
-        <div className="table-summary-right">
-          <span className="table-summary-label">{totalLabel}</span>
-          <span className="table-summary-sum">
-            {hasAnyPriced ? formatRubFromKopecks(matchedTotalKopecks) : 'на расчёте'}
-          </span>
+      <div className="spec-bottom">
+        <div className="spec-bottom-note">{totalNote}</div>
+        <div className="spec-bottom-total">
+          <span>{totalLabel}</span>
+          <strong>
+            {hasAnyPriced ? formatRubFromKopecks(matchedTotalKopecks) : 'На расчёте'}
+          </strong>
         </div>
       </div>
     </section>

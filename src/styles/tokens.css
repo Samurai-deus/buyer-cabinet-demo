@@ -1,36 +1,50 @@
 :root {
-  /* Editorial B2B document palette (Stripe / Kontur / Tochka discipline) */
-  --bg-page: #ffffff;
-  --bg-subtle: #f8f9fa;
-  --bg-hover: #f3f4f6;
-  --bg-devbar: #16181d;
+  /* Commercial Russian B2B Fintech + Supply palette (T-Business + Petrovich craft) */
+  --bg-canvas: #f4f5f7;
+  --bg-surface: #ffffff;
+  --bg-surface-soft: #f8f9fb;
+  --bg-sidebar: #ffffff;
+  --bg-control: #f1f3f6;
+  --bg-control-hover: #e7ebf0;
 
-  /* Typography ink hierarchy */
-  --ink-1: #111318;
-  --ink-2: #4b5260;
-  --ink-3: #767f8e;
-  --ink-4: #9aa2b0;
+  /* Crisp ink hierarchy */
+  --ink-1: #16191f;
+  --ink-2: #4b5362;
+  --ink-3: #7a8394;
+  --ink-4: #a1a9b8;
 
-  /* Crisp hairlines instead of boxed cards */
-  --line-1: #e6e8ec;
-  --line-2: #d1d5dc;
-  --line-strong: #111318;
+  /* Subtle structure */
+  --border-soft: rgba(22, 25, 31, 0.07);
+  --border-std: rgba(22, 25, 31, 0.12);
+  --shadow-card: 0 2px 8px rgba(22, 25, 31, 0.04), 0 1px 2px rgba(22, 25, 31, 0.03);
+  --shadow-sheet: 0 8px 28px rgba(22, 25, 31, 0.08), 0 1px 3px rgba(22, 25, 31, 0.05);
 
-  /* Restrained semantic colors — dots and subtle text only */
-  --action-bg: #111318;
-  --action-hover: #262a33;
-  --semantic-amber: #b45309;
-  --semantic-amber-bg: #fffbeb;
-  --semantic-green: #15803d;
-  --semantic-blue: #1d4ed8;
+  /* Brand & semantic accents */
+  --brand-yellow: #ffdd2d;
+  --brand-yellow-hover: #f5cf12;
+  --brand-yellow-ink: #16191f;
 
-  /* Fonts */
+  --accent-dark: #1c2028;
+  --accent-dark-hover: #2d3340;
+
+  --status-amber: #c2640a;
+  --status-amber-bg: #fff7e6;
+  --status-amber-border: #fde2b8;
+
+  --status-green: #12804e;
+  --status-green-bg: #ecf9f2;
+  --status-green-border: #bde8d2;
+
+  --status-blue: #1d5fd6;
+  --status-blue-bg: #eef4ff;
+
+  /* Typography */
   --font-sans: 'Golos Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Tight crisp radii */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
 }
 
 *,
@@ -43,7 +57,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--bg-page);
+  background-color: var(--bg-canvas);
   color: var(--ink-1);
   font-family: var(--font-sans);
   font-size: 14.5px;
@@ -52,14 +66,20 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font-family: inherit;
 }
 
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-summary:focus-visible {
+select:focus-visible {
   outline: 2px solid var(--ink-1);
   outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }

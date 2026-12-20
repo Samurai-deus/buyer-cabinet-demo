@@ -1,5 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Download, ExternalLink } from 'lucide-react';
+import {
+  Building2,
+  ClipboardList,
+  Download,
+  Eye,
+  FileText,
+  RotateCcw,
+} from 'lucide-react';
 import rawOrderJson from './data/order.json';
 import { computeOrderSummary, filterOrderItems, formatRubFromKopecks } from './domain/money';
 import {
@@ -11,14 +18,21 @@ import type { ItemFilterId, RawOrderData, ScenarioId } from './types/order';
 import { StatusTimeline } from './components/StatusTimeline';
 import { PayerCard } from './components/PayerCard';
 import { ItemsTable } from './components/ItemsTable';
+import { InvoicePreview } from './components/InvoicePreview';
 
 const ORDER = rawOrderJson as RawOrderData;
 
+type ActiveTab = 'order' | 'invoice' | 'requisites';
+
 export function App() {
+  const [activeTab, setActiveTab] = useState<ActiveTab>('order');
   const [scenarioId, setScenarioId] = useState<ScenarioId>('default_tz');
   const [approvedReplacement, setApprovedReplacement] = useState(false);
   const [activeFilter, setActiveFilter] = useState<ItemFilterId>('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const effectiveScenarioId: ScenarioId =
+    scenarioId === 'approval_needed' && approvedReplacement ? 'ready_unpaid' : scenarioId;
 
   const scenario = useMemo(
     () => buildScenarioView(ORDER, scenarioId, approvedReplacement),
@@ -35,34 +49,35 @@ export function App() {
   const paymentMeta = PAYMENT_STATUS_META[scenario.paymentStatus];
   const invoiceHref = `./materials/${ORDER.invoice.filename}`;
 
-  const processingDotClass =
+  const matchedPercent = Math.round((summary.matchedCount / summary.totalItemsCount) * 100);
+  const pendingPercent = 100 - matchedPercent;
+
+  const processingChipClass =
     scenario.processingStage === 'approval_required'
       ? 'is-amber'
       : scenario.processingStage === 'shipping' || scenario.processingStage === 'completed'
         ? 'is-green'
         : scenario.processingStage === 'received'
-          ? ''
+          ? 'is-neutral'
           : 'is-blue';
 
-  const paymentDotClass =
-    paymentMeta.tone === 'success'
-      ? 'is-green'
-      : paymentMeta.tone === 'warning'
-        ? 'is-amber'
-        : paymentMeta.tone === 'accent'
-          ? 'is-blue'
-          : '';
-
-  const processingStatusText =
+  const processingShortLabel =
     scenario.processingStage === 'received'
-      ? 'Принята в работу · 0 из 10 позиций'
+      ? 'Принята · 0/10'
       : scenario.processingStage === 'matching'
-        ? `Подбор позиций · готово ${summary.matchedCount} из ${summary.totalItemsCount}`
+        ? `В подборе · ${summary.matchedCount}/${summary.totalItemsCount}`
         : scenario.processingStage === 'approval_required'
-          ? `Требуется согласование замены · ${summary.matchedCount} из ${summary.totalItemsCount}`
+          ? 'Ждёт согласования'
           : scenario.processingStage === 'ready'
-            ? `Предложение готово · ${summary.matchedCount} из ${summary.totalItemsCount}`
+            ? 'Предложение готово'
             : 'Сборка и отгрузка';
+
+  const invPayBadgeClass =
+    scenario.paymentStatus === 'paid'
+      ? 'is-paid'
+      : scenario.paymentStatus === 'not_issued'
+        ? 'is-none'
+        : 'is-unpaid';
 
   const handleSelectScenario = (id: ScenarioId) => {
     setScenarioId(id);
@@ -71,261 +86,417 @@ export function App() {
   };
 
   return (
-    <div className="app-shell">
-      {/* Slim dark preview bar — clearly separates demo controls from the actual product screen */}
-      <aside className="preview-bar" aria-label="Переключатель состояний заявки для проверки">
-        <div className="preview-bar-inner">
-          <div className="preview-bar-left">
-            <span className="preview-bar-tag">Демо-состояние:</span>
-            <div className="preview-tabs" role="tablist" aria-label="Сценарии состояния заявки">
+    <div className="cabinet-layout">
+      {/* Left Cabinet Sidebar */}
+      <aside className="sidebar" aria-label="Меню кабинета покупателя">
+        <div className="sidebar-top">
+          <div className="brand-lockup">
+            <span className="brand-badge" aria-hidden="true">
+              ПС
+            </span>
+            <div className="brand-text">
+              <span className="brand-name">Портал снабжения</span>
+              <span className="brand-sub">B2B-кабинет покупателя</span>
+            </div>
+          </div>
+
+          <nav className="side-nav-group" aria-label="Разделы заявки">
+            <span className="side-nav-label">Заявка № {ORDER.number}</span>
+
+            <button
+              type="button"
+              className={`side-nav-btn ${activeTab === 'order' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('order')}
+            >
+              <span className="side-nav-left">
+                <ClipboardList size={16} aria-hidden="true" />
+                <span>Заявка и позиции</span>
+              </span>
+              <span className="side-nav-pill">
+                {summary.matchedCount}/{summary.totalItemsCount}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`side-nav-btn ${activeTab === 'invoice' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('invoice')}
+            >
+              <span className="side-nav-left">
+                <FileText size={16} aria-hidden="true" />
+                <span>Счёт на оплату</span>
+              </span>
+              <span className="side-nav-pill">PDF</span>
+            </button>
+
+            <button
+              type="button"
+              className={`side-nav-btn ${activeTab === 'requisites' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('requisites')}
+            >
+              <span className="side-nav-left">
+                <Building2 size={16} aria-hidden="true" />
+                <span>Реквизиты и статусы</span>
+              </span>
+            </button>
+          </nav>
+        </div>
+
+        <div className="sidebar-bottom">
+          <div className="buyer-mini">
+            <span className="buyer-mini-name">{ORDER.payer.name}</span>
+            <span className="buyer-mini-inn mono">ИНН {ORDER.payer.inn}</span>
+          </div>
+
+          <div className="demo-box" aria-label="Переключатель состояний для проверки">
+            <div className="demo-box-title">
+              <span>Состояние демо</span>
+              <span>5 этапов</span>
+            </div>
+            <div className="demo-list" role="tablist" aria-label="Сценарии заявки">
               {SCENARIO_ORDER.map((id) => {
                 const preview = buildScenarioView(ORDER, id, false);
-                const effectiveId: ScenarioId =
-                  scenarioId === 'approval_needed' && approvedReplacement
-                    ? 'ready_unpaid'
-                    : scenarioId;
-                const isActive = effectiveId === id;
+                const isActive = effectiveScenarioId === id;
                 return (
                   <button
                     key={id}
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    className={`preview-tab ${isActive ? 'is-active' : ''}`}
+                    className={`demo-opt ${isActive ? 'is-active' : ''}`}
                     onClick={() => handleSelectScenario(id)}
                   >
-                    {preview.switcherLabel}
+                    <span>{preview.switcherLabel}</span>
+                    <span className="demo-opt-meta">
+                      {id === 'default_tz'
+                        ? '9/10'
+                        : id === 'received_new'
+                          ? '0/10'
+                          : id === 'approval_needed'
+                            ? '9+1'
+                            : id === 'ready_unpaid'
+                              ? '10/10'
+                              : 'Опл.'}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
-          <span className="preview-bar-note">Учебные данные · счёт не для оплаты</span>
         </div>
       </aside>
 
-      <header className="portal-header">
-        <div className="portal-header-inner">
-          <nav className="portal-nav" aria-label="Навигация">
-            <span className="portal-name">Кабинет покупателя</span>
-            <span className="portal-sep">/</span>
-            <span>Заявки</span>
-            <span className="portal-sep">/</span>
-            <span className="portal-current">№ {ORDER.number}</span>
-          </nav>
-          <span className="portal-meta-note">{ORDER.payer.name}</span>
-        </div>
-      </header>
+      {/* Main Workspace */}
+      <div className="workspace">
+        {/* Mobile sticky header */}
+        <header className="mobile-topbar">
+          <div className="mobile-topbar-row">
+            <div className="brand-lockup" style={{ padding: 0 }}>
+              <span className="brand-badge" style={{ width: 28, height: 28, fontSize: 13 }}>
+                ПС
+              </span>
+              <span className="brand-name" style={{ fontSize: 14 }}>
+                № {ORDER.number}
+              </span>
+            </div>
 
-      <main className="doc-main">
-        <section className="order-top" aria-label="Сводка по заявке">
-          <div>
-            <div className="order-heading-line">
-              <h1 className="order-h1">
-                Заявка <span className="mono">№ {ORDER.number}</span>
-              </h1>
+            <select
+              className="mobile-demo-select"
+              aria-label="Демо-состояние заявки"
+              value={effectiveScenarioId}
+              onChange={(e) => handleSelectScenario(e.target.value as ScenarioId)}
+            >
+              {SCENARIO_ORDER.map((id) => {
+                const preview = buildScenarioView(ORDER, id, false);
+                return (
+                  <option key={id} value={id}>
+                    Демо: {preview.switcherLabel}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+
+          <div className="mobile-tabs">
+            <button
+              type="button"
+              className={`mobile-tab ${activeTab === 'order' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('order')}
+            >
+              Заявка
+            </button>
+            <button
+              type="button"
+              className={`mobile-tab ${activeTab === 'invoice' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('invoice')}
+            >
+              Счёт PDF
+            </button>
+            <button
+              type="button"
+              className={`mobile-tab ${activeTab === 'requisites' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('requisites')}
+            >
+              Реквизиты
+            </button>
+          </div>
+        </header>
+
+        <main className="workspace-inner">
+          {/* Top Title Row */}
+          <div className="page-head">
+            <div className="page-title-block">
+              <span className="page-crumb">
+                {ORDER.payer.name} · ИНН {ORDER.payer.inn}
+              </span>
+              <div className="page-h1-row">
+                <h1 className="page-h1">
+                  Заявка <span className="mono">№ {ORDER.number}</span>
+                </h1>
+                <span className={`status-chip ${processingChipClass}`}>
+                  <span className="dot" aria-hidden="true" />
+                  <span>{processingShortLabel}</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="page-head-actions">
               {approvedReplacement && (
                 <button
                   type="button"
-                  className="btn-outline"
+                  className="btn btn-ghost btn-sm"
                   onClick={() => {
                     setScenarioId('approval_needed');
                     setApprovedReplacement(false);
                   }}
                 >
-                  Вернуть к согласованию
+                  <RotateCcw size={13} />
+                  <span>Сбросить согласование</span>
                 </button>
               )}
+
+              {activeTab !== 'invoice' && scenario.invoiceAvailable && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setActiveTab('invoice')}
+                >
+                  <Eye size={14} aria-hidden="true" />
+                  <span>Просмотр счёта</span>
+                </button>
+              )}
+
+              {scenario.invoiceAvailable && (
+                <a
+                  href={invoiceHref}
+                  download={ORDER.invoice.filename}
+                  className="btn btn-yellow btn-sm"
+                >
+                  <Download size={14} aria-hidden="true" />
+                  <span>Скачать счёт PDF</span>
+                </a>
+              )}
             </div>
-
-            <dl className="status-kv">
-              <dt>Обработка</dt>
-              <dd>
-                <span className="status-main">
-                  <span className={`status-dot ${processingDotClass}`} aria-hidden="true" />
-                  <span>{processingStatusText}</span>
-                </span>
-              </dd>
-
-              <dt>Оплата</dt>
-              <dd>
-                <span className="status-main">
-                  <span className={`status-dot ${paymentDotClass}`} aria-hidden="true" />
-                  <span>{paymentMeta.label}</span>
-                </span>
-                <span className="status-sub">{paymentMeta.hint}</span>
-              </dd>
-            </dl>
-
-            <StatusTimeline
-              currentStage={scenario.processingStage}
-              matchedCount={summary.matchedCount}
-              totalCount={summary.totalItemsCount}
-            />
-
-            <p className="status-copy">
-              <strong>{scenario.statusHeadline}.</strong> {scenario.statusExplanation}
-            </p>
-
-            {scenario.buyerActionRequired ? (
-              <div className="action-strip">
-                <span className="action-strip-label">Нужно действие:</span>
-                <span>
-                  {scenario.buyerActionLabel}. {scenario.nextStepText}
-                </span>
-              </div>
-            ) : (
-              <p className="next-line">{scenario.nextStepText}</p>
-            )}
           </div>
 
-          <aside className="summary-col" aria-label="Сумма и счёт">
-            <div>
-              <div className="total-caption">{scenario.totalLabel}</div>
-              <div
-                className={`total-figure ${summary.matchedCount === 0 ? 'is-pending' : ''}`}
-                data-testid="order-total"
-              >
-                {summary.matchedCount > 0
-                  ? formatRubFromKopecks(summary.matchedTotalKopecks)
-                  : 'На расчёте'}
-              </div>
-              <p className={`total-caveat ${summary.hasUnpricedItems ? 'is-amber' : ''}`}>
-                {scenario.totalNote}
-              </p>
-            </div>
-
-            <div className="waves-list" aria-label="Сроки отгрузки">
-              <div className="waves-heading">Сроки отгрузки после оплаты</div>
-              {summary.shippingWaves.map((wave) => (
-                <div key={wave.eta} className="wave-item">
-                  <span>{wave.eta.replace(' после оплаты', '')}</span>
-                  <span className="wave-val">
-                    {wave.itemsCount} поз. · {formatRubFromKopecks(wave.subtotalKopecks)}
+          {activeTab === 'order' && (
+            <>
+              {/* Visual Order Tracker */}
+              <section className="panel tracker-panel" aria-label="Ход обработки заявки">
+                <div className="tracker-top">
+                  <h2 className="tracker-headline">{scenario.statusHeadline}</h2>
+                  <span
+                    className={`tracker-action-badge ${
+                      scenario.buyerActionRequired ? 'is-required' : ''
+                    }`}
+                  >
+                    {scenario.buyerActionRequired
+                      ? `Нужно действие: ${scenario.buyerActionLabel}`
+                      : 'Действий от вас сейчас не требуется'}
                   </span>
                 </div>
-              ))}
-              {summary.pendingCount > 0 && (
-                <div className="wave-item is-amber">
-                  <span>Уточняется (идёт подбор)</span>
-                  <span className="wave-val">{summary.pendingCount} поз.</span>
+
+                <StatusTimeline
+                  currentStage={scenario.processingStage}
+                  matchedCount={summary.matchedCount}
+                  totalCount={summary.totalItemsCount}
+                />
+
+                <div className="tracker-footer">
+                  <span className="tracker-footer-text">{scenario.nextStepText}</span>
+                  {scenario.processingStage === 'approval_required' && (
+                    <button
+                      type="button"
+                      className="btn btn-yellow btn-sm"
+                      onClick={() => setApprovedReplacement(true)}
+                    >
+                      Согласовать замену № 10 (+5 680 ₽)
+                    </button>
+                  )}
                 </div>
-              )}
-              {summary.approvalCount > 0 && (
-                <div className="wave-item is-amber">
-                  <span>Ждёт согласования аналога</span>
-                  <span className="wave-val">
-                    {summary.approvalCount} поз. · +
-                    {formatRubFromKopecks(
-                      summary.potentialWithApprovalKopecks - summary.matchedTotalKopecks,
+              </section>
+
+              {/* 2 Fintech Widgets: Amount + Dark Invoice Card */}
+              <div className="widgets-grid">
+                <section className="panel amount-widget" aria-label="Сумма и отгрузка">
+                  <div>
+                    <div className="widget-kicker">
+                      <span>{scenario.totalLabel}</span>
+                      <span className="mono">
+                        {summary.matchedCount} / {summary.totalItemsCount} поз.
+                      </span>
+                    </div>
+
+                    <div className="big-sum-row">
+                      <div
+                        className={`big-sum ${summary.matchedCount === 0 ? 'is-pending' : ''}`}
+                        data-testid="order-total"
+                      >
+                        {summary.matchedCount > 0
+                          ? formatRubFromKopecks(summary.matchedTotalKopecks)
+                          : 'На расчёте'}
+                      </div>
+                      {summary.matchedCount > 0 && (
+                        <span
+                          className={`sum-qualifier ${!summary.hasUnpricedItems ? 'is-final' : ''}`}
+                        >
+                          {summary.hasUnpricedItems
+                            ? 'Предварительно · уточнится'
+                            : 'Итог зафиксирован'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="match-progress">
+                    <div className="match-bar" aria-hidden="true">
+                      <div className="match-bar-fill" style={{ width: `${matchedPercent}%` }} />
+                      {pendingPercent > 0 && (
+                        <div
+                          className="match-bar-pending"
+                          style={{ width: `${pendingPercent}%` }}
+                        />
+                      )}
+                    </div>
+                    <div className="match-caption">{scenario.totalNote}</div>
+                  </div>
+
+                  <div className="waves-compact" aria-label="Сроки отгрузки">
+                    {summary.shippingWaves.map((wave) => (
+                      <div key={wave.eta} className="wave-chip">
+                        <span>{wave.eta.replace(' после оплаты', '')}</span>
+                        <strong>
+                          {wave.itemsCount} поз. · {formatRubFromKopecks(wave.subtotalKopecks)}
+                        </strong>
+                      </div>
+                    ))}
+                    {summary.pendingCount > 0 && (
+                      <div className="wave-chip is-amber">
+                        <span>Идёт подбор</span>
+                        <strong>{summary.pendingCount} поз. · на расчёте</strong>
+                      </div>
                     )}
-                  </span>
-                </div>
-              )}
-            </div>
+                    {summary.approvalCount > 0 && (
+                      <div className="wave-chip is-amber">
+                        <span>На согласовании</span>
+                        <strong>
+                          {summary.approvalCount} поз. · +
+                          {formatRubFromKopecks(
+                            summary.potentialWithApprovalKopecks - summary.matchedTotalKopecks,
+                          )}
+                        </strong>
+                      </div>
+                    )}
+                  </div>
+                </section>
 
-            {scenario.invoiceAvailable ? (
-              <>
-                <div className="invoice-actions">
-                  <a
-                    href={invoiceHref}
-                    download={ORDER.invoice.filename}
-                    className="btn-solid"
-                  >
-                    <Download size={15} aria-hidden="true" />
-                    <span>
-                      {scenario.invoiceIsPreliminary
-                        ? `Скачать предв. счёт ${ORDER.invoice.number}`
-                        : `Скачать счёт ${ORDER.invoice.number} (PDF)`}
-                    </span>
-                  </a>
-                  <a
-                    href={invoiceHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-link"
-                  >
-                    <span>Открыть PDF</span>
-                    <ExternalLink size={13} aria-hidden="true" />
-                  </a>
-                </div>
-                <div className="invoice-caption">
-                  {ORDER.invoice.filename} · {ORDER.invoice.note}
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="invoice-actions">
-                  <button type="button" className="btn-solid" disabled aria-disabled="true">
-                    <Download size={15} aria-hidden="true" />
-                    <span>Счёт ещё не выставлен</span>
-                  </button>
-                </div>
-                <div className="invoice-caption">{scenario.invoiceUnavailableReason}</div>
-              </>
-            )}
-          </aside>
-        </section>
+                <aside className="panel invoice-widget" aria-label="Счёт на оплату">
+                  <div>
+                    <div className="widget-kicker">
+                      <span>Оплата и документы</span>
+                      <span className={`inv-pay-badge ${invPayBadgeClass}`}>
+                        {paymentMeta.label}
+                      </span>
+                    </div>
+                    <div className="inv-doc-head" style={{ marginTop: '8px' }}>
+                      <div>
+                        <div className="inv-num">Счёт {ORDER.invoice.number}</div>
+                        <div className="inv-meta" style={{ marginTop: '6px' }}>
+                          {paymentMeta.hint}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
 
-        <PayerCard payer={ORDER.payer} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {scenario.invoiceAvailable ? (
+                      <div className="inv-buttons">
+                        <a
+                          href={invoiceHref}
+                          download={ORDER.invoice.filename}
+                          className="btn btn-yellow"
+                        >
+                          <Download size={15} aria-hidden="true" />
+                          <span>Скачать PDF</span>
+                        </a>
+                        <button
+                          type="button"
+                          className="btn btn-dark-ghost"
+                          onClick={() => setActiveTab('invoice')}
+                        >
+                          <Eye size={15} aria-hidden="true" />
+                          <span>Открыть счёт</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" className="btn" disabled aria-disabled="true">
+                        Счёт ещё не сформирован
+                      </button>
+                    )}
+                    <div className="inv-disclaimer">
+                      {ORDER.invoice.filename} · {ORDER.invoice.note}
+                    </div>
+                  </div>
+                </aside>
+              </div>
 
-        <ItemsTable
-          allItems={scenario.items}
-          filteredItems={filteredItems}
-          activeFilter={activeFilter}
-          onFilterChange={setActiveFilter}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          totalLabel={scenario.totalLabel}
-          totalNote={scenario.totalNote}
-          matchedTotalKopecks={summary.matchedTotalKopecks}
-          hasAnyPriced={summary.matchedCount > 0}
-          onApproveReplacement={() => setApprovedReplacement(true)}
-        />
+              {/* Specification Table */}
+              <ItemsTable
+                allItems={scenario.items}
+                filteredItems={filteredItems}
+                activeFilter={activeFilter}
+                onFilterChange={setActiveFilter}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                totalLabel={scenario.totalLabel}
+                totalNote={scenario.totalNote}
+                matchedTotalKopecks={summary.matchedTotalKopecks}
+                hasAnyPriced={summary.matchedCount > 0}
+                onApproveReplacement={() => setApprovedReplacement(true)}
+              />
+            </>
+          )}
 
-        <details className="status-docs">
-          <summary>Пояснение к модели статусов и переходов</summary>
-          <div className="docs-cols">
-            <div>
-              <h3>Контур 1 — Обработка заявки</h3>
-              <ul>
-                <li>Принята — заявка зарегистрирована, позиции ещё не оценены.</li>
-                <li>
-                  Подбор позиций — часть позиций оценена (в ТЗ 9/10), оставшаяся ждёт ответа
-                  поставщика; итог помечен как предварительный.
-                </li>
-                <li>
-                  Требует согласования — менеджер предложил аналог, нужно подтверждение покупателя.
-                </li>
-                <li>Предложение готово — все 10 позиций оценены, сумма зафиксирована.</li>
-                <li>Сборка и отгрузка → Завершена — отгрузка по волнам сроков и закрытие.</li>
-              </ul>
-            </div>
-            <div>
-              <h3>Контур 2 — Оплата счёта</h3>
-              <ul>
-                <li>Счёт не выставлен — до оценки первых позиций.</li>
-                <li>
-                  Не оплачена · предварительный счёт — доступен для планирования, обновится после
-                  подбора 10-й позиции.
-                </li>
-                <li>Ожидает оплаты — финальный счёт готов, отгрузка стартует после оплаты.</li>
-                <li>Оплачена — платёж подтверждён, заказ передан в комплектацию.</li>
-              </ul>
-            </div>
-          </div>
-        </details>
-      </main>
+          {activeTab === 'invoice' && (
+            <InvoicePreview
+              order={ORDER}
+              scenario={scenario}
+              summary={summary}
+              invoiceHref={invoiceHref}
+            />
+          )}
 
-      <footer className="site-footer">
-        <div className="site-footer-inner">
+          {activeTab === 'requisites' && <PayerCard payer={ORDER.payer} />}
+        </main>
+
+        <footer className="workspace-footer">
           <span>Дмитрий Мишин (@imadeuss), декабрь 2026</span>
           <span>
-            All Rights Reserved · Прототип исключительно для оценки тестового задания · Данные и
-            счёт учебные
+            All Rights Reserved · Прототип для оценки тестового задания · Учебные данные и счёт не
+            для оплаты
           </span>
-        </div>
-      </footer>
+        </footer>
+      </div>
     </div>
   );
 }
