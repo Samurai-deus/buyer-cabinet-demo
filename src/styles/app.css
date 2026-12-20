@@ -177,14 +177,19 @@
   font-weight: 400;
 }
 
+.status-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .status-kv dd {
   margin: 0;
   color: var(--ink-1);
   font-weight: 500;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .status-dot {
@@ -996,9 +1001,11 @@
     gap: 10px;
   }
 
-  .track-line {
+  .track-line,
+  .track-step.is-current .track-line,
+  .track-step.is-attention .track-line {
     width: 3px;
-    height: 24px;
+    height: 26px;
     flex-shrink: 0;
   }
 

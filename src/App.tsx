@@ -80,9 +80,11 @@ export function App() {
             <div className="preview-tabs" role="tablist" aria-label="Сценарии состояния заявки">
               {SCENARIO_ORDER.map((id) => {
                 const preview = buildScenarioView(ORDER, id, false);
-                const isActive =
-                  scenarioId === id ||
-                  (scenarioId === 'approval_needed' && approvedReplacement && id === 'ready_unpaid');
+                const effectiveId: ScenarioId =
+                  scenarioId === 'approval_needed' && approvedReplacement
+                    ? 'ready_unpaid'
+                    : scenarioId;
+                const isActive = effectiveId === id;
                 return (
                   <button
                     key={id}
@@ -139,15 +141,19 @@ export function App() {
             <dl className="status-kv">
               <dt>Обработка</dt>
               <dd>
-                <span className={`status-dot ${processingDotClass}`} aria-hidden="true" />
-                <span>{processingStatusText}</span>
+                <span className="status-main">
+                  <span className={`status-dot ${processingDotClass}`} aria-hidden="true" />
+                  <span>{processingStatusText}</span>
+                </span>
               </dd>
 
               <dt>Оплата</dt>
               <dd>
-                <span className={`status-dot ${paymentDotClass}`} aria-hidden="true" />
-                <span>{paymentMeta.label}</span>
-                <span className="status-sub">— {paymentMeta.hint}</span>
+                <span className="status-main">
+                  <span className={`status-dot ${paymentDotClass}`} aria-hidden="true" />
+                  <span>{paymentMeta.label}</span>
+                </span>
+                <span className="status-sub">{paymentMeta.hint}</span>
               </dd>
             </dl>
 

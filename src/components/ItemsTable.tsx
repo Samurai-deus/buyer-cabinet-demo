@@ -81,7 +81,7 @@ export function ItemsTable({
             className="search-field"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Поиск по названию, DN, артикулу…"
+            placeholder="Поиск по названию или артикулу"
             aria-label="Поиск по позициям заявки"
           />
         </div>
