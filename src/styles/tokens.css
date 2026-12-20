@@ -1,0 +1,83 @@
+:root {
+  /* Domain palette: engineering specification sheet + outdoor PVC SN4 terracotta + steel blue */
+  --paper-canvas: #f4f5f2;
+  --sheet-surface: #ffffff;
+  --sheet-subtle: #f9faf8;
+  --inset-field: #ecefe9;
+  --inset-field-hover: #e4e8e0;
+
+  /* Four-step ink hierarchy */
+  --ink-primary: #141e26;
+  --ink-secondary: #3e4e5b;
+  --ink-tertiary: #647583;
+  --ink-muted: #8a97a2;
+
+  /* Border progression */
+  --rule-subtle: rgba(20, 30, 38, 0.08);
+  --rule-standard: rgba(20, 30, 38, 0.14);
+  --rule-emphasis: rgba(20, 30, 38, 0.24);
+
+  /* Brand & semantic accents (meaning-only, no decorative noise) */
+  --pipe-steel: #1b568a;
+  --pipe-steel-hover: #14436d;
+  --pipe-steel-tint: rgba(27, 86, 138, 0.08);
+  --pipe-steel-border: rgba(27, 86, 138, 0.24);
+
+  --pvc-amber: #b8521a;
+  --pvc-amber-tint: rgba(184, 82, 26, 0.08);
+  --pvc-amber-border: rgba(184, 82, 26, 0.26);
+
+  --cleared-green: #1b6b46;
+  --cleared-green-tint: rgba(27, 107, 70, 0.09);
+  --cleared-green-border: rgba(27, 107, 70, 0.26);
+
+  /* Typography */
+  --font-sans: 'Golos Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Radius & elevation (single borders-first system with subtle sheet lift) */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sheet: 0 1px 2px rgba(20, 30, 38, 0.04);
+
+  /* Spacing grid (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--paper-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--pipe-steel);
+  outline-offset: 2px;
+}
