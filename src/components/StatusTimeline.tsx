@@ -1,4 +1,3 @@
-import { CheckCircle2, Circle, Clock, AlertTriangle } from 'lucide-react';
 import { getTimelineStepIndex, PROCESSING_TIMELINE } from '../domain/scenarios';
 import type { ProcessingStageId } from '../types/order';
 
@@ -17,14 +16,14 @@ export function StatusTimeline({
   const needsApproval = currentStage === 'approval_required';
 
   return (
-    <div className="timeline" role="list" aria-label="Этапы обработки заявки">
+    <ol className="track" aria-label="Этапы обработки заявки">
       {PROCESSING_TIMELINE.map((step, index) => {
         const isDone = index < currentIdx;
         const isCurrent = index === currentIdx;
         const isAttention = isCurrent && needsApproval;
 
-        const stepClass = [
-          'timeline-step',
+        const cls = [
+          'track-step',
           isDone ? 'is-done' : '',
           isCurrent && !isAttention ? 'is-current' : '',
           isAttention ? 'is-attention' : '',
@@ -32,45 +31,27 @@ export function StatusTimeline({
           .filter(Boolean)
           .join(' ');
 
-        let stepSub = step.shortLabel;
+        let meta = '';
         if (step.id === 'matching' && isCurrent) {
-          stepSub = needsApproval
-            ? `Ждёт решения (${matchedCount}/${totalCount})`
-            : `Подобрано ${matchedCount} из ${totalCount}`;
+          meta = needsApproval
+            ? `Ждёт решения · ${matchedCount}/${totalCount}`
+            : `Готово ${matchedCount} из ${totalCount}`;
         } else if (isDone) {
-          stepSub = 'Выполнено';
+          meta = 'Пройден';
         } else if (isCurrent) {
-          stepSub = 'Текущий этап';
-        } else {
-          stepSub = 'Далее';
+          meta = 'Сейчас';
         }
 
         return (
-          <div
-            key={step.id}
-            className={stepClass}
-            role="listitem"
-            aria-current={isCurrent ? 'step' : undefined}
-          >
-            <div className="timeline-bar" aria-hidden="true" />
+          <li key={step.id} className={cls} aria-current={isCurrent ? 'step' : undefined}>
+            <div className="track-line" aria-hidden="true" />
             <div>
-              <div className="timeline-step-head">
-                {isDone ? (
-                  <CheckCircle2 size={14} aria-hidden="true" />
-                ) : isAttention ? (
-                  <AlertTriangle size={14} aria-hidden="true" />
-                ) : isCurrent ? (
-                  <Clock size={14} aria-hidden="true" />
-                ) : (
-                  <Circle size={14} aria-hidden="true" />
-                )}
-                <span>{step.label}</span>
-              </div>
-              <div className="timeline-step-meta">{stepSub}</div>
+              <div className="track-label">{step.shortLabel}</div>
+              {meta && <div className="track-meta">{meta}</div>}
             </div>
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
